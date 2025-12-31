@@ -1,0 +1,327 @@
+<Window x:Class="AgendaDesk.MainWindow"
+		xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+		xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+		xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+		xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+		xmlns:models="clr-namespace:AgendaDesk.Models"
+		xmlns:viewModels="clr-namespace:AgendaDesk.ViewModels"
+		xmlns:infra="clr-namespace:AgendaDesk.Infrastructure"
+		xmlns:sys="clr-namespace:System;assembly=mscorlib"
+		mc:Ignorable="d"
+		Title="Atölye Ajanda"
+		Width="1300"
+		Height="840"
+		WindowStartupLocation="CenterScreen"
+		Background="#020912"
+		FontFamily="Space Grotesk, Segoe UI"
+		d:DataContext="{d:DesignInstance Type=viewModels:MainViewModel}">
+	<Window.Resources>
+		<SolidColorBrush x:Key="CardBrush" Color="#0f1c2b" />
+		<SolidColorBrush x:Key="AccentBrush" Color="#07c4c3" />
+		<SolidColorBrush x:Key="TextBrush" Color="#f4f7fb" />
+		<SolidColorBrush x:Key="MutedBrush" Color="#9da9c8" />
+		<infra:ActivityOpacityConverter x:Key="ActivityOpacityConverter" />
+		<infra:EmptyToVisibilityConverter x:Key="EmptyToVisibilityConverter" />
+		<infra:NotEmptyToVisibilityConverter x:Key="NotEmptyToVisibilityConverter" />
+		<infra:TagToBrushConverter x:Key="TagToBrushConverter" />
+		<infra:PercentToWidthConverter x:Key="PercentToWidthConverter" />
+		<ObjectDataProvider x:Key="TagValues" MethodName="GetValues" ObjectType="{x:Type sys:Enum}">
+			<ObjectDataProvider.MethodParameters>
+				<x:Type TypeName="models:AgendaTag" />
+			</ObjectDataProvider.MethodParameters>
+		</ObjectDataProvider>
+		<Style x:Key="PanelStyle" TargetType="Border">
+			<Setter Property="CornerRadius" Value="18" />
+			<Setter Property="Padding" Value="20" />
+			<Setter Property="Background" Value="{StaticResource CardBrush}" />
+			<Setter Property="BorderBrush" Value="#1f3448" />
+			<Setter Property="BorderThickness" Value="1" />
+		</Style>
+		<Style TargetType="Button" x:Key="PrimaryButton">
+			<Setter Property="Background" Value="{StaticResource AccentBrush}" />
+			<Setter Property="Foreground" Value="#042022" />
+			<Setter Property="FontWeight" Value="SemiBold" />
+			<Setter Property="Padding" Value="10 8" />
+			<Setter Property="Margin" Value="0" />
+			<Setter Property="BorderThickness" Value="0" />
+			<Setter Property="Cursor" Value="Hand" />
+			<Setter Property="Template">
+				<Setter.Value>
+					<ControlTemplate TargetType="Button">
+						<Border CornerRadius="10" Background="{TemplateBinding Background}">
+							<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+						</Border>
+					</ControlTemplate>
+				</Setter.Value>
+			</Setter>
+		</Style>
+		<Style TargetType="Button" x:Key="GhostButton" BasedOn="{StaticResource PrimaryButton}">
+			<Setter Property="Background" Value="#132b41" />
+			<Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+		</Style>
+		<Style TargetType="TextBox">
+			<Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+			<Setter Property="Background" Value="#122235" />
+			<Setter Property="BorderBrush" Value="#1f3448" />
+			<Setter Property="BorderThickness" Value="1" />
+			<Setter Property="Padding" Value="10" />
+			<Setter Property="Margin" Value="0 4 0 12" />
+			<Setter Property="HorizontalContentAlignment" Value="Stretch" />
+		</Style>
+		<Style TargetType="ComboBox">
+			<Setter Property="Foreground" Value="#f4f7fb" />
+			<Setter Property="Background" Value="#1a273a" />
+			<Setter Property="BorderBrush" Value="#07c4c3" />
+			<Setter Property="Margin" Value="0 4 0 12" />
+			<Setter Property="Padding" Value="8 4" />
+			<Setter Property="FontWeight" Value="SemiBold" />
+		</Style>
+		<Style TargetType="TextBlock" x:Key="LabelStyle">
+			<Setter Property="FontSize" Value="12" />
+			<Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+			<Setter Property="Margin" Value="0 8 0 4" />
+			<Setter Property="TextWrapping" Value="Wrap" />
+		</Style>
+	</Window.Resources>
+	<Grid Background="#020912">
+		<Grid.RowDefinitions>
+			<RowDefinition Height="Auto" />
+			<RowDefinition Height="*" />
+		</Grid.RowDefinitions>
+		<Border Margin="30" Padding="32" Background="#061f2e" CornerRadius="28">
+			<StackPanel>
+				<TextBlock Text="Günün ritmini sen belirle" FontSize="32" Foreground="{StaticResource TextBrush}" FontWeight="Bold" />
+				<TextBlock Text="Planladığın bloklar, notların ve nabzın tek yerde. Momentumunu kaybetme." Foreground="{StaticResource MutedBrush}" Margin="0 4 0 12" TextWrapping="Wrap" />
+				<StackPanel Orientation="Horizontal" Margin="0 10 0 0">
+					<Button Content="Bugüne dön" Command="{Binding JumpTodayCommand}" Style="{StaticResource GhostButton}" Margin="0 0 12 0" />
+					<TextBlock VerticalAlignment="Center" Foreground="{StaticResource TextBrush}" FontSize="14">
+						<Run Text="Seçilen gün: " />
+						<Run Text="{Binding SelectedDate, StringFormat=dd MMMM yyyy}" FontWeight="SemiBold" />
+					</TextBlock>
+				</StackPanel>
+			</StackPanel>
+		</Border>
+		<Grid Grid.Row="1" Margin="30">
+			<Grid.ColumnDefinitions>
+				<ColumnDefinition Width="2.5*" />
+				<ColumnDefinition Width="3.5*" />
+				<ColumnDefinition Width="4*" />
+				<ColumnDefinition Width="2*" />
+			</Grid.ColumnDefinitions>
+			<!-- Takvim Paneli -->
+			<Border Grid.Column="0" Style="{StaticResource PanelStyle}" Margin="0 0 18 0">
+				<StackPanel>
+					<TextBlock Text="Takvim" Foreground="{StaticResource MutedBrush}" FontSize="12" />
+					<Calendar Margin="0 16 0 24" Background="#152739" BorderThickness="0" DisplayDate="{Binding SelectedDate}" SelectedDate="{Binding SelectedDate, Mode=TwoWay}" SelectionMode="SingleDate" DisplayDateStart="{x:Static sys:DateTime.Today}" />
+					<TextBlock Text="Plan özetleri" Style="{StaticResource LabelStyle}" />
+					<ScrollViewer VerticalScrollBarVisibility="Auto" Height="220">
+						<ItemsControl ItemsSource="{Binding CalendarHeatmap}">
+							<ItemsControl.ItemTemplate>
+								<DataTemplate>
+									<DockPanel Margin="0 4 0 4">
+										<Border Width="12" Height="12" CornerRadius="6" Background="#1da1a8" Opacity="{Binding Value.Activities.Count, Converter={StaticResource ActivityOpacityConverter}}" />
+										<TextBlock Text="{Binding Key, StringFormat={}{0:dd MMM}}" Foreground="{StaticResource MutedBrush}" Margin="12 0 8 0" />
+										<TextBlock Text="{Binding Value.Activities.Count, StringFormat={}{0} blok}" Foreground="{StaticResource TextBrush}" />
+									</DockPanel>
+								</DataTemplate>
+							</ItemsControl.ItemTemplate>
+						</ItemsControl>
+					</ScrollViewer>
+				</StackPanel>
+			</Border>
+			<!-- Aktivite Planı Paneli -->
+			<Border Grid.Column="1" Style="{StaticResource PanelStyle}" Margin="0 0 18 0">
+				<Grid>
+					<Grid.RowDefinitions>
+						<RowDefinition Height="Auto" />
+						<RowDefinition Height="Auto" />
+						<RowDefinition Height="*" />
+					</Grid.RowDefinitions>
+					<StackPanel>
+						<TextBlock Text="Aktivite planı" Foreground="{StaticResource TextBrush}" FontSize="20" FontWeight="SemiBold" />
+						<TextBlock Text="Zaman aralığı seç, etiket ver, not bırak." Foreground="{StaticResource MutedBrush}" />
+					</StackPanel>
+					<Grid Grid.Row="1" Margin="0 16 0 16">
+						<Grid.ColumnDefinitions>
+							<ColumnDefinition Width="1*" />
+							<ColumnDefinition Width="1*" />
+							<ColumnDefinition Width="1*" />
+							<ColumnDefinition Width="2*" />
+						</Grid.ColumnDefinitions>
+						<StackPanel Grid.Column="0">
+							<TextBlock Text="Başlangıç" Style="{StaticResource LabelStyle}" />
+							<TextBox Text="{Binding StartTimeInput, UpdateSourceTrigger=PropertyChanged}" />
+						</StackPanel>
+						<StackPanel Grid.Column="1" Margin="12 0 0 0">
+							<TextBlock Text="Bitiş" Style="{StaticResource LabelStyle}" />
+							<TextBox Text="{Binding EndTimeInput, UpdateSourceTrigger=PropertyChanged}" />
+						</StackPanel>
+						<StackPanel Grid.Column="2" Margin="12 0 0 0">
+							<TextBlock Text="Odak" Style="{StaticResource LabelStyle}" />
+							<ComboBox ItemsSource="{Binding Source={StaticResource TagValues}}" SelectedItem="{Binding SelectedTag}" Margin="0 4 0 12" />
+						</StackPanel>
+						<StackPanel Grid.Column="3" Margin="12 0 0 0">
+							<TextBlock Text="Başlık" Style="{StaticResource LabelStyle}" />
+							<TextBox Text="{Binding ActivityTitle, UpdateSourceTrigger=PropertyChanged}" />
+						</StackPanel>
+					</Grid>
+					<Grid Grid.Row="2">
+						<Grid.RowDefinitions>
+							<RowDefinition Height="Auto" />
+							<RowDefinition Height="Auto" />
+							<RowDefinition Height="*" />
+						</Grid.RowDefinitions>
+						<TextBox Grid.Row="0" Text="{Binding ActivityNote}" Height="70" AcceptsReturn="True" TextWrapping="Wrap" />
+						<StackPanel Grid.Row="1" Margin="0 12 0 0">
+							<Button Content="Aktivite ekle" Command="{Binding AddActivityCommand}" Style="{StaticResource PrimaryButton}" Width="160" />
+							<Border Style="{StaticResource PanelStyle}" Margin="0 14 0 0" Padding="8">
+								<TextBlock Text="{Binding StatusMessage}" Foreground="{StaticResource TextBrush}" />
+							</Border>
+						</StackPanel>
+						<ScrollViewer Grid.Row="2" Margin="0 16 0 0" VerticalScrollBarVisibility="Auto">
+							<StackPanel>
+								<TextBlock Text="Henüz bir aktivite eklenmedi. Sağdaki panelden günün programını oluşturabilirsin."
+										   Foreground="{StaticResource MutedBrush}"
+										   FontStyle="Italic"
+										   FontSize="14"
+										   Margin="0 0 0 12"
+										   Visibility="{Binding Activities.Count, Converter={StaticResource EmptyToVisibilityConverter}}" />
+								<ItemsControl ItemsSource="{Binding Activities}" Visibility="{Binding Activities.Count, Converter={StaticResource NotEmptyToVisibilityConverter}}">
+									<ItemsControl.ItemTemplate>
+										<DataTemplate>
+											<Border Background="#122437" CornerRadius="18" Padding="16" Margin="0 0 0 14" BorderThickness="1.5">
+												<Border.BorderBrush>
+													<Binding Path="Tag" Converter="{StaticResource TagToBrushConverter}" />
+												</Border.BorderBrush>
+												<Grid>
+													<Grid.ColumnDefinitions>
+														<ColumnDefinition Width="Auto" />
+														<ColumnDefinition Width="*" />
+														<ColumnDefinition Width="Auto" />
+													</Grid.ColumnDefinitions>
+													<StackPanel>
+														<TextBlock Text="{Binding Start, StringFormat={}{0:hh\\:mm}}" Foreground="{StaticResource TextBrush}" FontWeight="SemiBold" />
+														<TextBlock Text="{Binding End, StringFormat={}{0:hh\\:mm}}" Foreground="{StaticResource MutedBrush}" />
+													</StackPanel>
+													<StackPanel Grid.Column="1" Margin="18 0 18 0">
+														<TextBlock Text="{Binding Title}" Foreground="{StaticResource TextBrush}" FontSize="16" FontWeight="SemiBold" />
+														<TextBlock Text="{Binding Note}" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" />
+													</StackPanel>
+													<StackPanel Grid.Column="2" HorizontalAlignment="Right">
+														<TextBlock Text="{Binding Tag}" Foreground="{StaticResource AccentBrush}" />
+														<Button Content="Sil" Command="{Binding DataContext.RemoveActivityCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Style="{StaticResource GhostButton}" Margin="0 6 0 0" />
+													</StackPanel>
+												</Grid>
+											</Border>
+										</DataTemplate>
+									</ItemsControl.ItemTemplate>
+								</ItemsControl>
+							</StackPanel>
+						</ScrollViewer>
+					</Grid>
+				</Grid>
+			</Border>
+			<!-- Gün Sonu/Yansıma Paneli -->
+			<Border Grid.Column="2" Style="{StaticResource PanelStyle}">
+				<ScrollViewer VerticalScrollBarVisibility="Auto">
+					<StackPanel>
+						<TextBlock Text="Gün sonu" Foreground="{StaticResource MutedBrush}" FontSize="12" />
+						<TextBlock Text="Yansıma alanı" Foreground="{StaticResource TextBrush}" FontSize="20" FontWeight="SemiBold" />
+						<TextBox Text="{Binding DaySummary}" Height="120" AcceptsReturn="True" TextWrapping="Wrap" Margin="0 12 0 0" />
+						<Button Content="Notu kaydet" Command="{Binding SaveSummaryCommand}" Style="{StaticResource GhostButton}" HorizontalAlignment="Right" Margin="0 12 0 0" Width="140" />
+						<TextBlock Text="Günün nabzı" Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0 20 0 0" />
+						<UniformGrid Columns="2" Margin="0 12 0 0">
+							<StackPanel>
+								<TextBlock Text="Planlanan" Foreground="{StaticResource MutedBrush}" />
+								<TextBlock Text="{Binding Stats.PlannedDuration}" Foreground="{StaticResource TextBrush}" FontSize="20" FontWeight="SemiBold" />
+							</StackPanel>
+							<StackPanel>
+								<TextBlock Text="Boşluk" Foreground="{StaticResource MutedBrush}" />
+								<TextBlock Text="{Binding Stats.FreeDuration}" Foreground="{StaticResource TextBrush}" FontSize="20" FontWeight="SemiBold" />
+							</StackPanel>
+							<StackPanel>
+								<TextBlock Text="Hakim tema" Foreground="{StaticResource MutedBrush}" />
+								<TextBlock Text="{Binding Stats.DominantTag}" Foreground="{StaticResource AccentBrush}" FontSize="20" FontWeight="SemiBold" />
+							</StackPanel>
+							<StackPanel>
+								<TextBlock Text="Dikkat kaybı" Foreground="{StaticResource MutedBrush}" />
+								<TextBlock Text="{Binding Stats.FocusDrift}" Foreground="{StaticResource TextBrush}" FontSize="20" FontWeight="SemiBold" />
+							</StackPanel>
+						</UniformGrid>
+						<TextBlock Text="Odak dağılımı" Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0 18 0 6" />
+						<ItemsControl ItemsSource="{Binding TagSlices}">
+							<ItemsControl.ItemTemplate>
+								<DataTemplate>
+									<StackPanel Margin="0 4 0 8">
+										<DockPanel>
+											<TextBlock Text="{Binding Tag}" Foreground="{StaticResource TextBrush}" FontWeight="SemiBold" />
+											<TextBlock Text="{Binding Minutes, StringFormat={}{0} dk}" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Right" DockPanel.Dock="Right" />
+										</DockPanel>
+										<Grid Height="10" Margin="0 4 0 0">
+											<Border x:Name="TagTrack" Background="#12263c" CornerRadius="999" />
+											<Border Background="{Binding Tag, Converter={StaticResource TagToBrushConverter}}" CornerRadius="999">
+												<Border.Width>
+													<MultiBinding Converter="{StaticResource PercentToWidthConverter}">
+														<Binding ElementName="TagTrack" Path="ActualWidth" />
+														<Binding Path="Percent" />
+													</MultiBinding>
+												</Border.Width>
+											</Border>
+										</Grid>
+									</StackPanel>
+								</DataTemplate>
+							</ItemsControl.ItemTemplate>
+						</ItemsControl>
+						<TextBlock Text="Mikro günlük" Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0 16 0 0" />
+						<DockPanel Margin="0 12 0 12">
+							<TextBox Text="{Binding ReflectionInput}" Width="200" Margin="0 0 12 0" />
+							<Button Content="Ekle" Command="{Binding AddReflectionCommand}" Style="{StaticResource PrimaryButton}" Width="90" />
+						</DockPanel>
+						<ItemsControl ItemsSource="{Binding Reflections}">
+							<ItemsControl.ItemTemplate>
+								<DataTemplate>
+									<Border Background="#122437" CornerRadius="10" Padding="10" Margin="0 0 0 8">
+										<StackPanel>
+											<TextBlock Text="{Binding Text}" Foreground="{StaticResource TextBrush}" TextWrapping="Wrap" />
+											<TextBlock Text="{Binding CreatedAt, StringFormat={}{0:dd MMM HH:mm}}" Foreground="{StaticResource MutedBrush}" FontSize="10" />
+										</StackPanel>
+									</Border>
+								</DataTemplate>
+							</ItemsControl.ItemTemplate>
+						</ItemsControl>
+					</StackPanel>
+				</ScrollViewer>
+			</Border>
+			<!-- Seçili Günün Programı Paneli -->
+			<Border Grid.Column="3" Style="{StaticResource PanelStyle}" Margin="18 0 0 0">
+				<StackPanel>
+					<TextBlock Text="Seçili Günün Programı" FontSize="18" FontWeight="Bold" Foreground="{StaticResource TextBrush}" Margin="0 0 0 12" />
+					<ScrollViewer VerticalScrollBarVisibility="Auto" Height="600">
+						<ItemsControl ItemsSource="{Binding Activities}">
+							<ItemsControl.ItemTemplate>
+								<DataTemplate>
+									<Border Background="#122437" CornerRadius="10" Padding="10" Margin="0 0 0 10" BorderThickness="1">
+										<Border.BorderBrush>
+											<Binding Path="Tag" Converter="{StaticResource TagToBrushConverter}" />
+										</Border.BorderBrush>
+										<StackPanel>
+											<StackPanel Orientation="Horizontal">
+												<TextBlock Text="{Binding Start, StringFormat={}{0:hh\\:mm}}" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" />
+												<TextBlock Text=" - " FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" />
+												<TextBlock Text="{Binding End, StringFormat={}{0:hh\\:mm}}" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" />
+											</StackPanel>
+											<TextBlock Text="{Binding Title}" FontSize="15" FontWeight="Bold" Foreground="{StaticResource TextBrush}" />
+											<TextBlock Text="{Binding Note}" FontSize="13" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" />
+											<TextBlock Text="{Binding Tag}" FontSize="12" Foreground="{StaticResource AccentBrush}" />
+										</StackPanel>
+									</Border>
+								</DataTemplate>
+							</ItemsControl.ItemTemplate>
+						</ItemsControl>
+					</ScrollViewer>
+					<TextBlock Text="Bu güne ait kayıtlı aktivite yok." Foreground="{StaticResource MutedBrush}" FontStyle="Italic" FontSize="13" Margin="0 12 0 0" Visibility="{Binding Activities.Count, Converter={StaticResource EmptyToVisibilityConverter}}" />
+				</StackPanel>
+			</Border>
+		</Grid>
+	</Grid>
+</Window>
